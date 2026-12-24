@@ -1,0 +1,10 @@
+import { config } from "dotenv";
+config();
+if (!process.env.DATABASE_URL_TEST) throw new Error("DATABASE_URL_TEST must be set for tests");
+process.env.DATABASE_URL = process.env.DATABASE_URL_TEST;
+process.env.VAPID_PUBLIC_KEY = "";
+process.env.VAPID_PRIVATE_KEY = "";
+process.env.SMTP_HOST = "";
+process.env.GHL_WEBHOOK_SECRET = "test-webhook-secret";
+process.env.GHL_WEBHOOK_MODE = "hmac";
+process.env.FILE_STORAGE_DIR = "/tmp/qc-test-storage";
