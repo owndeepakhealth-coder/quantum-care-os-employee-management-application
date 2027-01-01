@@ -135,7 +135,7 @@ Then sign in and create teams, employees and plans from **Team Management** and 
 
 ## Testing
 
-`npm test` runs **99 tests in 10 suites** against a real PostgreSQL database using the same non-superuser role as production, so RLS policies and append-only triggers are exercised:
+`npm test` runs **102 tests in 11 suites** against a real PostgreSQL database using the same non-superuser role as production, so RLS policies and append-only triggers are exercised:
 
 | Suite | Covers |
 |---|---|
@@ -148,6 +148,7 @@ Then sign in and create teams, employees and plans from **Team Management** and 
 | `ghl` | HMAC signature & timestamp, patient + membership + journey creation, replay idempotency, non-Quantum products ignored, renewals update the existing patient, malformed payloads |
 | `repeat-tasks` | Finished work stays finished: one open "collect pending information" task per patient, "not available" ends it, at most 3 rounds (consent goes to the operations lead), one outreach review per unreachable streak, documented review resets the streak and resumes contact, completed tasks close their follow-up escalations and overdue alerts, clinical escalations never auto-close |
 | `scheduling-rules` | Onboarding call first for late registrations (incl. a start date 3–5 days back and a Saturday-evening registration), one-time repair of patients registered before the fix, no Sunday tasks/deadlines/reminders, Sunday picks refused with a clear message, Saturday retries go to Monday, existing Sunday tasks moved by the scheduler, 15-day review calls counted from the joining date (bulk for October joiners, one open at a time, next one after completion, stop/restart, nutritionists can't change it, stops at membership end) |
+| `imports` | CSV import: quoted names with commas and escaped quotes, unknown plans, repeated phone numbers, missing columns, patients created with the onboarding call first |
 | `auth` | Case-insensitive email, generic errors, lockout after 5 attempts with remaining time, admin unlock, deactivated accounts explained only after the correct password |
 
 `npm run test:e2e` drives a real browser through registration → outcome record (+points) → wallet → redemption → approval → payout → report/CSV/PDF (`e2e/workflow.cjs`); `node e2e/crawl.cjs` visits every page as each role and fails on any server or client error.
@@ -182,6 +183,11 @@ Then sign in and create teams, employees and plans from **Team Management** and 
 - **Sign-in does nothing / form rejected behind a proxy or custom domain:** set `APP_URL` to the exact public address (with `https://`), and if the proxy doesn't forward the public host, list it in `ALLOWED_ORIGINS`. Plain `http://` works but shows a warning — use HTTPS for real data.
 
 ## Changelog
+
+**2027-01-01**
+- Security: upgraded the CSV reader (papaparse 5.7.0 → 5.7.2) for a newly published high-severity advisory (GHSA-2m3w-6mh6-8j3w: specially crafted CSV files could make parsing very slow). Only staff with import permission can upload CSVs. `npm audit --omit=dev` reports no known vulnerabilities.
+- Tests: new `imports` suite for CSV import.
+- Checked: a clean install from this repository (fresh `npm ci`, empty database, `npm run db:migrate`, build) works and every page loads for every role.
 
 **2026-12-24**
 - Fixed: a patient registered more than 3 days after their start date got **no onboarding call** — the system marked every activity dated before registration as "not needed", including the welcome call, so the first task staff saw was a later follow-up. Now the onboarding week starts on the registration day: registration & welcome call first, initial consultation the next working day, and no other journey activity is ever scheduled before these steps (also when a Sunday or an after-hours registration pushes them back). Later activities stay on the membership calendar; those that would overlap the moved onboarding week are marked not needed.
