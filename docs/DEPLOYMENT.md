@@ -7,6 +7,8 @@ Quantum Care OS has two processes that share one database:
 
 If you cannot run a long-lived worker, call `POST /api/cron/tick` every minute with `Authorization: Bearer $CRON_SECRET` instead (all jobs are idempotent; overlapping ticks are prevented by an advisory lock).
 
+> **Free option:** Render (web) + Supabase (database and files), including how to move an existing installation's data, is described in [FREE_HOSTING.md](FREE_HOSTING.md).
+
 ## Checklist before going live
 
 - [ ] PostgreSQL role for the app is **NOSUPERUSER NOBYPASSRLS** (the migration script warns otherwise)
@@ -58,7 +60,7 @@ Put a TLS-terminating reverse proxy (Caddy, Nginx, a cloud load balancer) in fro
    ```
 3. Deploy to Vercel with the environment variables from `.env.example`.
 4. Scheduling: `vercel.json` registers a per-minute cron on `/api/cron/tick` (Vercel sends `Authorization: Bearer $CRON_SECRET`). Per-minute crons need a paid Vercel plan; otherwise run `npm run worker` on a small always-on host (Railway, Render, Fly.io, a VM) pointing at the same database.
-5. **File storage:** the default adapter writes encrypted files to local disk, which is not persistent on serverless platforms. Before production on Vercel, implement the `FileStorage` interface in `src/server/storage.ts` for S3 / Supabase Storage (keep server-side encryption and private buckets).
+5. **File storage:** the default adapter writes encrypted files to local disk, which is not persistent on serverless platforms. Set `FILE_STORAGE=supabase` with `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` to keep files (still encrypted by the app) in a private Supabase Storage bucket.
 
 ## Option C — Single VM without Docker
 

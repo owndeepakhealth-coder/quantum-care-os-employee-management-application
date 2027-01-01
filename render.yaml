@@ -1,0 +1,46 @@
+# Render Blueprint for the free hosting setup (see docs/FREE_HOSTING.md).
+# Web app on Render (free), database + encrypted file storage on Supabase (free),
+# reminders via an external every-minute call to /api/cron/tick (free).
+# Values marked `sync: false` are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: quantum-care-os
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci && npm run build
+    # Applies any new database migrations (safe to re-run), then starts the app.
+    startCommand: npm run db:migrate && npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL # Supabase session pooler, role qc_app, with sslmode=verify-full&sslrootcert=certs/supabase-prod-ca-2021.crt
+        sync: false
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: APP_URL # e.g. https://care.drdeepak.info
+        sync: false
+      - key: ALLOWED_ORIGINS # e.g. quantum-care-os.onrender.com
+        sync: false
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: ENCRYPTION_KEY # copy from the old server when moving existing data
+        sync: false
+      - key: BLIND_INDEX_KEY # copy from the old server when moving existing data
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: FILE_STORAGE
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: patient-files
+      - key: GHL_WEBHOOK_SECRET
+        sync: false
+      - key: DEMO_MODE
+        value: "false"

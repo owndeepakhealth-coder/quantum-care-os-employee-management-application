@@ -12,10 +12,12 @@
     "db:migrate": "tsx --conditions=react-server scripts/migrate.ts",
     "db:seed": "tsx --conditions=react-server scripts/seed.ts",
     "db:reset": "tsx --conditions=react-server scripts/reset.ts && npm run db:migrate && npm run db:seed",
+    "db:copy": "tsx --conditions=react-server scripts/copy-database.ts",
     "worker": "tsx --conditions=react-server scripts/worker.ts",
     "tick": "tsx --conditions=react-server scripts/tick.ts",
     "ledger:verify": "tsx --conditions=react-server scripts/verify-ledger.ts",
     "create-admin": "tsx --conditions=react-server scripts/create-admin.ts",
+    "files:upload": "tsx --conditions=react-server scripts/upload-files.ts",
     "test": "vitest run",
     "test:e2e": "node e2e/workflow.cjs"
   },

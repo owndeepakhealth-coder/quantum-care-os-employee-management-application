@@ -135,7 +135,7 @@ Then sign in and create teams, employees and plans from **Team Management** and 
 
 ## Testing
 
-`npm test` runs **102 tests in 11 suites** against a real PostgreSQL database using the same non-superuser role as production, so RLS policies and append-only triggers are exercised:
+`npm test` runs **107 tests in 12 suites** against a real PostgreSQL database using the same non-superuser role as production, so RLS policies and append-only triggers are exercised:
 
 | Suite | Covers |
 |---|---|
@@ -148,6 +148,7 @@ Then sign in and create teams, employees and plans from **Team Management** and 
 | `ghl` | HMAC signature & timestamp, patient + membership + journey creation, replay idempotency, non-Quantum products ignored, renewals update the existing patient, malformed payloads |
 | `repeat-tasks` | Finished work stays finished: one open "collect pending information" task per patient, "not available" ends it, at most 3 rounds (consent goes to the operations lead), one outreach review per unreachable streak, documented review resets the streak and resumes contact, completed tasks close their follow-up escalations and overdue alerts, clinical escalations never auto-close |
 | `scheduling-rules` | Onboarding call first for late registrations (incl. a start date 3–5 days back and a Saturday-evening registration), one-time repair of patients registered before the fix, no Sunday tasks/deadlines/reminders, Sunday picks refused with a clear message, Saturday retries go to Monday, existing Sunday tasks moved by the scheduler, 15-day review calls counted from the joining date (bulk for October joiners, one open at a time, next one after completion, stop/restart, nutritionists can't change it, stops at membership end) |
+| `storage` | Supabase file storage: files encrypted before upload, no overwriting, bad keys refused, files moved from local disk stay readable |
 | `imports` | CSV import: quoted names with commas and escaped quotes, unknown plans, repeated phone numbers, missing columns, patients created with the onboarding call first |
 | `auth` | Case-insensitive email, generic errors, lockout after 5 attempts with remaining time, admin unlock, deactivated accounts explained only after the correct password |
 
@@ -172,6 +173,7 @@ Then sign in and create teams, employees and plans from **Team Management** and 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system design, request flow, scheduler, reward engine
 - [docs/DATABASE.md](docs/DATABASE.md) — schema, ER diagram, versioning and integrity rules
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — Docker Compose, Vercel/managed Postgres, worker, backups
+- [docs/FREE_HOSTING.md](docs/FREE_HOSTING.md) — free setup on Render + Supabase, and moving existing data from another server
 - [docs/SECURITY_PRIVACY.md](docs/SECURITY_PRIVACY.md) — RBAC + RLS, encryption, audit, DPDP considerations
 - [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) — GoHighLevel webhook contract, push, email, calendar, WhatsApp
 
@@ -183,6 +185,13 @@ Then sign in and create teams, employees and plans from **Team Management** and 
 - **Sign-in does nothing / form rejected behind a proxy or custom domain:** set `APP_URL` to the exact public address (with `https://`), and if the proxy doesn't forward the public host, list it in `ALLOWED_ORIGINS`. Plain `http://` works but shows a warning — use HTTPS for real data.
 
 ## Changelog
+
+**2027-01-01 (free hosting)**
+- Free hosting on Render + Supabase: `render.yaml` blueprint and step-by-step guide in `docs/FREE_HOSTING.md`.
+- Uploaded documents can be stored in a private Supabase Storage bucket (`FILE_STORAGE=supabase`). Files are still encrypted by the app before upload.
+- `npm run db:copy`: copies every record from an existing database into a new empty one, all or nothing. It checks each table's row count, applies newer migrations afterwards and verifies the points ledger. Tested locally: the copy was identical to the original in all 51 tables (11,702 rows), including when copying from an older version of the app.
+- `npm run files:upload`: moves encrypted documents from a server's disk into Supabase Storage.
+- Supabase's root certificate in `certs/`, so database connections check the server's identity (`sslmode=verify-full`).
 
 **2027-01-01**
 - Security: upgraded the CSV reader (papaparse 5.7.0 → 5.7.2) for a newly published high-severity advisory (GHSA-2m3w-6mh6-8j3w: specially crafted CSV files could make parsing very slow). Only staff with import permission can upload CSVs. `npm audit --omit=dev` reports no known vulnerabilities.
